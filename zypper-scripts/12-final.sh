@@ -44,6 +44,7 @@ checkup=(
     curl
     fastfetch
     ffmpeg
+    ffmpegthumbnailer
     git
     grim
     ImageMagick
@@ -83,9 +84,12 @@ checkup=(
     tar
     unzip
     wget
+    wf-recorder
     wl-clipboard
+    wtype
     xdg-utils
     yazi
+    yt-dlp
     btop
     cava
     libnotify-tools

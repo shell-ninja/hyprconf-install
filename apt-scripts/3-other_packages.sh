@@ -49,6 +49,7 @@ main_packages=(
     curl
     fastfetch
     ffmpeg
+    ffmpegthumbnailer
     git
     grim
     imagemagick
@@ -103,9 +104,12 @@ main_packages=(
     tar
     unzip
     wget
+    wf-recorder
     wl-clipboard
+    wtype
     xdg-utils
     yazi
+    yt-dlp
 )
 
 # other necessary packages

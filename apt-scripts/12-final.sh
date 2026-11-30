@@ -47,6 +47,7 @@ checkup=(
     curl
     fastfetch
     ffmpeg
+    ffmpegthumbnailer
     git
     grim
     imagemagick
@@ -96,8 +97,11 @@ checkup=(
     tar
     unzip
     wget
+    wf-recorder
     wl-clipboard
+    wtype
     xdg-utils
+    yt-dlp
     btop
     cava
     cliphist

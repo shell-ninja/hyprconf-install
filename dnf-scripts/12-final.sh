@@ -46,6 +46,8 @@ checkup=(
     curl
     fastfetch
     ffmpeg-free
+    ffmpegthumbnailer
+    ffmpegthumbs
     git
     grim
     ImageMagick
@@ -96,9 +98,12 @@ checkup=(
     unzip
     vte291
     wget2
+    wf-recorder
     wl-clipboard
+    wtype
     xdg-utils
     yazi
+    yt-dlp
     btop
     cava
     cliphist

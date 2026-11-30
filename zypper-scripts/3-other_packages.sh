@@ -44,6 +44,7 @@ hypr_package=(
   quickshell
   curl
   ffmpeg
+  ffmpegthumbnailer
   fastfetch
   git
   gnome-disk-utility
@@ -93,10 +94,13 @@ hypr_package=(
   unzip
   wayland-protocols-devel
   wget
+  wf-recorder
   wl-clipboard
+  wtype
   xdg-utils
   xwayland
   yazi
+  yt-dlp
 )
 
 other_packages=(

@@ -45,6 +45,9 @@ checkup=(
     curl
     fastfetch
     ffmpeg
+    ffmpegthumbnailer
+    ffmpegthumbs
+    mpvpaper
     grimblast-git
     partitionmanager
     hyprland
@@ -103,9 +106,12 @@ checkup=(
     okular
     unzip
     wget
+    wf-recorder
     wl-clipboard
+    wtype
     xorg-xrandr
     yazi
+    yt-dlp
     zip
 )
 

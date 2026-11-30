@@ -56,6 +56,8 @@ other_packages=(
     curl
     fastfetch
     ffmpeg
+    ffmpegthumbnailer
+    ffmpegthumbs
     hyprland-guiutils
     partitionmanager
     imagemagick
@@ -107,9 +109,12 @@ other_packages=(
     vte3
     vte4
     wget
+    wf-recorder
     wl-clipboard
+    wtype
     xorg-xrandr
     yazi
+    yt-dlp
     zip
 )
 
@@ -117,6 +122,7 @@ aur_packages=(
     cava
     grimblast-git
     hyprsunset
+    mpvpaper
     pyprland
 )
 

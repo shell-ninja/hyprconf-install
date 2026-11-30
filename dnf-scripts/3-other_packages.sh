@@ -49,6 +49,8 @@ main_packages=(
     curl
     fastfetch
     ffmpeg-free
+    ffmpegthumbnailer
+    ffmpegthumbs
     git
     grim
     ImageMagick
@@ -104,9 +106,12 @@ main_packages=(
     unzip
     vte291
     wget2
+    wf-recorder
     wl-clipboard
+    wtype
     xdg-utils
     yazi
+    yt-dlp
 )
 
 # other necessary packages
@@ -206,6 +211,32 @@ fi
 if [ -f '/usr/local/bin/grimblast' ]; then
   msg dn "Grimblast installed successfully."
   echo "[ DONE ] - Grimblast was installed successfully." >> "$log"
+fi
+
+# installing mpvpaper (live wallpaper engine fallback)
+if command -v mpvpaper &>/dev/null; then
+  msg skp "mpvpaper is already installed."
+else
+  msg act "Installing mpvpaper for live video wallpapers..."
+  sudo dnf install -y mpvpaper 2>&1 | tee -a "$log" >/dev/null || true
+  if ! command -v mpvpaper &>/dev/null; then
+    sudo dnf install -y meson ninja-build mpv-devel wayland-protocols-devel libxkbcommon-devel 2>&1 | tee -a "$log" >/dev/null || true
+    mpv_dir="$parent_dir/.cache/mpvpaper"
+    rm -rf "$mpv_dir"
+    if git clone --depth=1 https://github.com/GhostNaN/mpvpaper.git "$mpv_dir" 2>&1 | tee -a "$log" >/dev/null; then
+      (
+        cd "$mpv_dir" || exit 1
+        meson setup build --prefix=/usr/local 2>&1 | tee -a "$log" >/dev/null && \
+        ninja -C build 2>&1 | tee -a "$log" >/dev/null && \
+        sudo ninja -C build install 2>&1 | tee -a "$log" >/dev/null
+      ) || true
+      rm -rf "$mpv_dir"
+    fi
+  fi
+  if command -v mpvpaper &>/dev/null; then
+    msg dn "mpvpaper installed successfully."
+    echo "[ DONE ] - mpvpaper was installed successfully." >> "$log"
+  fi
 fi
 
 sleep 1 && clear
