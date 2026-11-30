@@ -126,6 +126,7 @@ checkup=(
 
 
 # checking already installed packages 
+msg act "Verifying installed packages..."
 for skipable in "${checkup[@]}"; do
     skip_installed "$skipable" &> /dev/null
 done

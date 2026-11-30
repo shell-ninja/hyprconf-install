@@ -49,10 +49,15 @@ else
     release_label="v1.0.3 ($target_ref)"
 fi
 
-if [[ -f "$target_dir/setup.sh" ]]; then
+expected_ver="${target_ref#qs-}"
+cached_ver=""
+[[ -f "$target_dir/.version" ]] && cached_ver="$(tr -d '[:space:]' < "$target_dir/.version")"
+
+if [[ -f "$target_dir/setup.sh" && "$cached_ver" == "$expected_ver" ]]; then
     msg act "Initializing Hyprconf ($release_label) desktop suite..."
     echo "[ PAYLOAD ] Using pre-cached dotfiles payload ($release_label) at $target_dir" >> "$log"
 else
+    rm -rf "$target_dir"
     msg act "Synchronizing Hyprconf ($release_label) desktop suite..."
     mkdir -p "$parent_dir/.cache"
     curl -sL "$url" -o "$zip_path"

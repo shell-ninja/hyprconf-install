@@ -58,9 +58,27 @@ BORDER_ACTIVE = rgb_fg(192, 132, 252)     # Vivid Iris Violet (#c084fc)
 BORDER_CONSOLE = rgb_fg(99, 102, 241)     # Indigo Console Border (#6366f1)
 
 # ----------------- Terminal Screen Management
-def enter_alt_screen():
-    # Alternate screen buffer + clear + hide cursor + enable SGR mouse tracking (1000, 1006) + alt-scroll (1007)
-    sys.stdout.write("\033[?1049h\033[2J\033[H\033[?25l\033[?1000h\033[?1006h\033[?1007h")
+def enable_mouse_tracking():
+    sys.stdout.write("\033[?1000h\033[?1006h\033[?1007h")
+    sys.stdout.flush()
+
+def disable_mouse_tracking():
+    sys.stdout.write("\033[?1000l\033[?1006l\033[?1007l")
+    sys.stdout.flush()
+
+def flush_stdin():
+    if sys.stdin.isatty():
+        try:
+            termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
+        except Exception:
+            pass
+
+def enter_alt_screen(mouse=True):
+    # Alternate screen buffer + clear + hide cursor + optional SGR mouse tracking
+    seq = "\033[?1049h\033[2J\033[H\033[?25l"
+    if mouse:
+        seq += "\033[?1000h\033[?1006h\033[?1007h"
+    sys.stdout.write(seq)
     sys.stdout.flush()
 
 def exit_alt_screen():
@@ -301,14 +319,25 @@ class InputManager:
         self.old_settings = None
         self.buf = ""
 
+    def flush(self):
+        self.buf = ""
+        if self.fd is not None:
+            try:
+                termios.tcflush(self.fd, termios.TCIFLUSH)
+            except Exception:
+                pass
+
     def enable(self):
         if self.fd is None:
             return
-        self.old_settings = termios.tcgetattr(self.fd)
+        if self.old_settings is None:
+            self.old_settings = termios.tcgetattr(self.fd)
         tty.setcbreak(self.fd)
+        self.flush()
         hide_cursor()
 
     def disable(self):
+        self.flush()
         if self.old_settings is not None and self.fd is not None:
             termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old_settings)
             self.old_settings = None
@@ -915,7 +944,12 @@ def render_finish_screen(plan, term_w, term_h):
 # ----------------- Sudo Keep-Alive Thread
 def sudo_keepalive(stop_event):
     while not stop_event.is_set():
-        subprocess.run(["sudo", "-v"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            ["sudo", "-nv"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
         time.sleep(45)
 
 # ----------------- Dynamic Release Resolver & Payload Prefetcher
@@ -957,20 +991,59 @@ def resolve_latest_hyprconf_tag():
 
     return "qs-v1.0.3"
 
-def prefetch_hyprconf_payload(workspace_dir, log_file=None):
+def _expected_version_for_tag(tag):
+    if not tag:
+        return "v1.0.3"
+    if tag.startswith("qs-"):
+        return tag[3:]
+    return tag
+
+def _cached_payload_matches(target_dir, expected_ver):
+    setup_path = os.path.join(target_dir, "setup.sh")
+    ver_path = os.path.join(target_dir, ".version")
+    if not os.path.exists(setup_path) or not os.path.exists(ver_path):
+        return False
+    try:
+        with open(ver_path, "r") as vf:
+            return vf.read().strip() == expected_ver
+    except Exception:
+        return False
+
+def prefetch_hyprconf_payload(workspace_dir, log_file=None, state=None):
     """
-    Downloads and extracts the latest Hyprconf release in the background
+    Downloads and extracts the target Hyprconf release in the background
     while system packages are being installed, eliminating user wait time.
     """
     cache_dir = os.path.join(workspace_dir, ".cache")
     os.makedirs(cache_dir, exist_ok=True)
     target_dir = os.path.join(cache_dir, "hyprconf")
-    zip_path = os.path.join(cache_dir, "hyprconf.zip")
+    tmp_dir = os.path.join(cache_dir, "hyprconf.tmp")
+    zip_part = os.path.join(cache_dir, "hyprconf.zip.part")
 
-    if os.path.exists(os.path.join(target_dir, "setup.sh")):
-        return True
+    if state is not None:
+        state["stage"] = "resolving"
+        state["zip_part"] = zip_part
 
     tag = resolve_latest_hyprconf_tag()
+    expected_ver = _expected_version_for_tag(tag)
+    if state is not None:
+        state["tag"] = tag
+
+    if _cached_payload_matches(target_dir, expected_ver):
+        if state is not None:
+            state["stage"] = "ready"
+            state["done"] = True
+        return True
+
+    # Discard stale or incomplete cache
+    shutil.rmtree(target_dir, ignore_errors=True)
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    if os.path.exists(zip_part):
+        try:
+            os.remove(zip_part)
+        except Exception:
+            pass
+
     if tag and tag.startswith("v") and tag not in ("v1.0.0", "v1.0.1", "v1.0.2"):
         url = f"https://github.com/shell-ninja/hyprconf/archive/refs/tags/{tag}.zip"
     elif tag and tag.startswith("qs-"):
@@ -979,57 +1052,73 @@ def prefetch_hyprconf_payload(workspace_dir, log_file=None):
         url = "https://github.com/shell-ninja/hyprconf/archive/refs/heads/qs-v1.0.3.zip"
 
     try:
+        if state is not None:
+            state["stage"] = "downloading"
         res = subprocess.run(
-            ["curl", "-sL", url, "-o", zip_path],
+            ["curl", "-sL", url, "-o", zip_part],
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            timeout=120
+            timeout=180
         )
-        if res.returncode == 0 and os.path.exists(zip_path) and os.path.getsize(zip_path) > 1000:
-            shutil.rmtree(target_dir, ignore_errors=True)
-            os.makedirs(target_dir, exist_ok=True)
+        if res.returncode == 0 and os.path.exists(zip_part) and os.path.getsize(zip_part) > 1000:
+            if state is not None:
+                state["stage"] = "extracting"
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            os.makedirs(tmp_dir, exist_ok=True)
             subprocess.run(
-                ["unzip", "-q", "-o", zip_path, "-d", target_dir],
+                ["unzip", "-q", "-o", zip_part, "-d", tmp_dir],
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL
             )
-            # Flatten subfolder if packed as hyprconf-<tag>, hyprconf-main, etc.
-            subdirs = [d for d in os.listdir(target_dir) if os.path.isdir(os.path.join(target_dir, d))]
+            subdirs = [d for d in os.listdir(tmp_dir) if os.path.isdir(os.path.join(tmp_dir, d))]
             if len(subdirs) == 1 and subdirs[0].startswith("hyprconf"):
-                sub_p = os.path.join(target_dir, subdirs[0])
+                sub_p = os.path.join(tmp_dir, subdirs[0])
                 for item in os.listdir(sub_p):
-                    shutil.move(os.path.join(sub_p, item), os.path.join(target_dir, item))
+                    shutil.move(os.path.join(sub_p, item), os.path.join(tmp_dir, item))
                 try:
                     os.rmdir(sub_p)
                 except Exception:
                     pass
-            if os.path.exists(zip_path):
-                os.remove(zip_path)
+            if os.path.exists(os.path.join(tmp_dir, "setup.sh")):
+                os.replace(tmp_dir, target_dir)
+            if os.path.exists(zip_part):
+                os.remove(zip_part)
     except Exception:
         pass
 
     # Fallback to git clone if curl/unzip did not yield setup.sh
     if not os.path.exists(os.path.join(target_dir, "setup.sh")):
         try:
+            if state is not None:
+                state["stage"] = "cloning"
             shutil.rmtree(target_dir, ignore_errors=True)
+            shutil.rmtree(tmp_dir, ignore_errors=True)
             clone_target = tag if tag else "qs-v1.0.3"
             clone_res = subprocess.run(
-                ["git", "clone", "--depth=1", "-b", clone_target, "https://github.com/shell-ninja/hyprconf.git", target_dir],
+                ["git", "clone", "--depth=1", "-b", clone_target, "https://github.com/shell-ninja/hyprconf.git", tmp_dir],
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=180
             )
             if clone_res.returncode != 0 and clone_target != "qs-v1.0.3":
+                shutil.rmtree(tmp_dir, ignore_errors=True)
                 subprocess.run(
-                    ["git", "clone", "--depth=1", "-b", "qs-v1.0.3", "https://github.com/shell-ninja/hyprconf.git", target_dir],
+                    ["git", "clone", "--depth=1", "-b", "qs-v1.0.3", "https://github.com/shell-ninja/hyprconf.git", tmp_dir],
+                    stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=180
                 )
+            if os.path.exists(os.path.join(tmp_dir, "setup.sh")):
+                os.replace(tmp_dir, target_dir)
         except Exception:
             pass
 
-    if os.path.exists(os.path.join(target_dir, "setup.sh")):
+    ok = os.path.exists(os.path.join(target_dir, "setup.sh"))
+    if ok:
         os.chmod(os.path.join(target_dir, "setup.sh"), 0o755)
         if log_file:
             try:
@@ -1037,8 +1126,10 @@ def prefetch_hyprconf_payload(workspace_dir, log_file=None):
                     lf.write(f"[PREFETCH] Hyprconf payload ({tag}) pre-cached successfully in background\n")
             except Exception:
                 pass
-        return True
-    return False
+    if state is not None:
+        state["stage"] = "ready" if ok else "failed"
+        state["done"] = True
+    return ok
 
 # ----------------- Main Orchestration Flow
 def run_interactive_installer():
@@ -1068,15 +1159,16 @@ def run_interactive_installer():
     sudo_thread.start()
 
     # Prefetch hyprconf dotfiles payload in the background while packages install
+    prefetch_state = {"stage": "starting", "tag": "qs-v1.0.3", "zip_part": "", "done": False}
     prefetch_thread = threading.Thread(
         target=prefetch_hyprconf_payload,
-        args=(workspace_dir, log_file),
+        args=(workspace_dir, log_file, prefetch_state),
         daemon=True
     )
     prefetch_thread.start()
 
     # Enter alternate screen buffer & enable raw input
-    enter_alt_screen()
+    enter_alt_screen(mouse=True)
     inp.enable()
 
     # 2. Interactive Plan Screen
@@ -1098,6 +1190,8 @@ def run_interactive_installer():
                 delta = 1 if key in ('SPACE', 'RIGHT') else -1
                 opt["index"] = (opt["index"] + delta) % len(opt["choices"])
         elif key == 'ENTER':
+            disable_mouse_tracking()
+            inp.flush()
             break
         elif key in ('QUIT', 'CTRL_C', 'ESC'):
             inp.disable()
@@ -1326,14 +1420,38 @@ def run_interactive_installer():
 
         # ── Interactive Handoff Step ────────────────────────────────────────────
         if step.get("interactive"):
-            # Ensure background download completes before terminal handoff
-            prefetch_thread.join(timeout=30)
+            # Wait cleanly for background download with live MB progress (no silent freeze)
+            wait_start = time.time()
+            last_report = 0.0
+            while prefetch_thread.is_alive() and (time.time() - wait_start) < 180:
+                now = time.time()
+                if now - last_report >= 0.8:
+                    stage = prefetch_state.get("stage", "downloading")
+                    tag_lbl = prefetch_state.get("tag", "qs-v1.0.3")
+                    zp = prefetch_state.get("zip_part", "")
+                    size_mb = 0.0
+                    if zp and os.path.exists(zp):
+                        try:
+                            size_mb = os.path.getsize(zp) / (1024 * 1024)
+                        except Exception:
+                            pass
+                    if stage == "downloading" and size_mb > 0:
+                        exec_ui.add_log_line(f"→ Downloading Hyprconf ({tag_lbl}) payload... ({size_mb:.1f} MB)")
+                    elif stage == "extracting":
+                        exec_ui.add_log_line(f"→ Extracting Hyprconf ({tag_lbl}) dotfiles archive...")
+                    elif stage == "cloning":
+                        exec_ui.add_log_line(f"→ Cloning Hyprconf ({tag_lbl}) repository...")
+                    else:
+                        exec_ui.add_log_line(f"→ Fetching Hyprconf ({tag_lbl}) payload...")
+                    last_report = now
+                prefetch_thread.join(timeout=0.2)
 
-            # 1. Freeze spinner, stop the TUI
+            # 1. Freeze spinner, stop the TUI & discard any stray buffered keypresses
             stop_spinner.set()
             spin_thread.join(timeout=0.5)
             inp.disable()
             exit_alt_screen()
+            flush_stdin()
 
             # 2. Print clean interstitial screen before native setup.sh
             os.system("clear")
@@ -1343,6 +1461,7 @@ def run_interactive_installer():
             print(f"  {BORDER_COLOR}│{RESET}  {COLOR_TEXT}Launching the interactive setup wizard for user dotfiles & configs...{RESET}")
             print(f"  {BORDER_COLOR}╰{'─' * 66}╯{RESET}")
             print()
+            flush_stdin()
             input(f"  {COLOR_CYAN}Press Enter to launch setup...{RESET} ")
             print()
 
@@ -1372,10 +1491,11 @@ def run_interactive_installer():
                 print(f"  {COLOR_MUTED}   The installer will continue with remaining steps.{RESET}")
             print(f"  {COLOR_ACCENT}{BOLD}{'─' * 64}{RESET}")
             print()
+            flush_stdin()
             input(f"  {COLOR_CYAN}Press Enter to return to the TUI installer...{RESET} ")
 
             # 6. Re-enter TUI, restart spinner
-            enter_alt_screen()
+            enter_alt_screen(mouse=False)
             inp.enable()
             stop_spinner = threading.Event()
             def spinner_loop():  # noqa: F811
@@ -1392,9 +1512,11 @@ def run_interactive_installer():
         env = os.environ.copy()
         env["DEBIAN_FRONTEND"] = "noninteractive"
         env["HYPRCONF_TUI"] = "1"
+        env["PYTHONUNBUFFERED"] = "1"
 
+        run_cmd = ["stdbuf", "-oL", "-eL", script_path] if shutil.which("stdbuf") else [script_path]
         proc = subprocess.Popen(
-            [script_path],
+            run_cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL,
@@ -1418,9 +1540,12 @@ def run_interactive_installer():
         proc.wait()
 
     stop_spinner.set()
+    spin_thread.join(timeout=0.5)
     exec_ui.set_step(len(steps))
     exec_ui.render()
     time.sleep(1)
+    enable_mouse_tracking()
+    inp.flush()
 
     # 5. Apply Keyboard Layout to Hyprland Config
     if opt_map.get("keyboard", {}).get("enabled"):

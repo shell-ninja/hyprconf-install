@@ -24,12 +24,16 @@ source "$parent_dir/interaction_fn.sh"
 
 
 # skip already insalled packages
+_rpm_qa_names=""
 skip_installed() {
 
     [[ ! -f "$installed_cache" ]] && touch "$installed_cache"
+    if [[ -z "$_rpm_qa_names" ]]; then
+        _rpm_qa_names="$(rpm -qa --queryformat '%{NAME}\n' 2>/dev/null || true)"
+    fi
 
-    if rpm -q "$1" &> /dev/null || rpm -q --whatprovides "$1" &> /dev/null || command -v "$1" &> /dev/null; then
-        msg skp "$1 is already installed. Skipping..." && sleep 0.1
+    if grep -Fxq "$1" <<< "$_rpm_qa_names" || rpm -q --whatprovides "$1" &> /dev/null || command -v "$1" &> /dev/null; then
+        msg skp "$1 is already installed. Skipping..."
         if ! grep -qx "$1" "$installed_cache"; then
             echo "$1" >> "$installed_cache"
         fi
