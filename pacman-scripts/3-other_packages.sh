@@ -88,6 +88,8 @@ other_packages=(
     python-dbus
     python-psutil
     python-numpy
+    python-opencv
+    python-onnxruntime
     qt5ct
     qt5-svg
     qt6ct-kde

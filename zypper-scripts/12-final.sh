@@ -66,6 +66,7 @@ checkup=(
     python3-dbus-python
     python3-psutil
     python3-numpy
+    python3-opencv
     qt5ct
     qt6ct
     qt6-declarative

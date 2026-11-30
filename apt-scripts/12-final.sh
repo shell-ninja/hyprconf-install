@@ -78,6 +78,8 @@ checkup=(
     python3-dbus
     python3-psutil
     python3-numpy
+    python3-opencv
+    python3-onnxruntime
     qt5ct
     qt6ct
     libqt6svg6

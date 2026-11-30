@@ -79,6 +79,8 @@ checkup=(
     python-dbus
     python-psutil
     python-numpy
+    python-opencv
+    python-onnxruntime
     pyprland
     qt5ct
     qt5-svg
@@ -88,6 +90,7 @@ checkup=(
     qt6-declarative
     qt6-imageformats
     qt6-multimedia
+    qt6-shadertools
     qt5-graphicaleffects
     qt5-quickcontrols2
     ripgrep
