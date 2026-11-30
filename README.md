@@ -266,5 +266,4 @@ Contributions, bug reports, and improvements are always welcome!
 
 ## Acknowledgements
 
-- Inspired by [JaKooLit](https://github.com/JaKooLit)'s Hyprland installation scripts.
 - Maintained by [Shell Ninja](https://github.com/shell-ninja).

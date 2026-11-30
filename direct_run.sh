@@ -49,53 +49,11 @@ else
     printf "  ${cyan}✓${end} unzip is already installed\n"
 fi
 
-# ----------------- Branch selection
+# ----------------- Download & Launch Installer
 
-printf "\n  ${purple}✦${end} ${bold}Select the variant to install:${end}\n\n"
-printf "    ${cyan}1)${end} ${bold}Quickshell${end}  ${muted}— Modern desktop experience powered by Quickshell (Dynamic Island, native launcher & lockscreen)${end}\n"
-printf "    ${cyan}2)${end} ${bold}Noctalia${end}    ${muted}— Modern desktop experience powered by Noctalia Shell${end}\n\n"
+selected_branch="main"
 
-selected_branch=""
-selected_variant=""
-
-# Support optional CLI argument
-case "${1,,}" in
-    1|qs|quickshell|main)
-        selected_branch="main"
-        selected_variant="Quickshell"
-        ;;
-    2|noct|noctalia)
-        selected_branch="noct"
-        selected_variant="Noctalia"
-        ;;
-esac
-
-while [[ -z "$selected_branch" ]]; do
-    printf "  ${yellow}→${end} Enter your choice ${muted}[1/2]${end}: "
-    if [[ -c /dev/tty ]]; then
-        read -r branch_choice </dev/tty
-    else
-        read -r branch_choice
-    fi
-    case "$branch_choice" in
-        1)
-            selected_branch="main"
-            selected_variant="Quickshell"
-            ;;
-        2)
-            selected_branch="noct"
-            selected_variant="Noctalia"
-            ;;
-        *)
-            printf "  ${red}✗${end} Invalid choice. Please enter ${cyan}1${end} or ${cyan}2${end}.\n"
-            ;;
-    esac
-done
-
-printf "\n  ${green}✓${end} Selected Variant: ${bold}${green}${selected_variant}${end}\n"
-
-
-printf "\n  ${cyan}→${end} Downloading latest Hyprconf installer payload (${bold}${selected_branch}${end})...\n"
+printf "\n  ${cyan}→${end} Downloading latest Hyprconf (Quickshell) installer payload...\n"
 curl -L "https://github.com/shell-ninja/hyprconf-install/archive/refs/heads/${selected_branch}.zip" -o hyprconf-install.zip
 
 if [[ -f "$HOME/hyprconf-install.zip" ]]; then
