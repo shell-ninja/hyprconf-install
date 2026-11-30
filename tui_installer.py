@@ -1470,7 +1470,7 @@ def run_interactive_installer():
             # Remove TUI suppression flags so setup.sh gets real gum menus
             env_interactive.pop("HYPRCONF_TUI", None)
             env_interactive.pop("DEBIAN_FRONTEND", None)
-            # Signal common/hyprconf.sh or hyprconf-v2.sh to skip the gum shim & pipe — full TTY handoff
+            # Signal common/hyprconf.sh to skip the gum shim & pipe — full TTY handoff
             env_interactive["HYPRCONF_INTERACTIVE"] = "1"
 
             ret = subprocess.run([script_path], env=env_interactive)

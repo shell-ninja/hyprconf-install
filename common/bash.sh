@@ -88,7 +88,7 @@ for _pkgs in "${installble_pkg[@]}"; do
     install_package "$_pkgs"
     if [[ "$_pkgs" == "starship" ]] && ! command -v starship &>/dev/null; then
         msg act "Installing starship via official installer..."
-        curl -sS https://starship.rs/install.sh | sh -s -- -y 2>&1 | tee -a "$log" || true
+        curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 https://starship.rs/install.sh | sh -s -- -y 2>&1 | tee -a "$log" || true
     fi
     if command -v "$_pkgs" &>/dev/null || [[ "$_pkgs" == "bash-completion" && ( -f /usr/share/bash-completion/bash_completion || -f /etc/bash_completion || -d /usr/share/bash-completion ) ]]; then
         echo "[ DONE ] - $_pkgs was installed successfully" >> "$log"
@@ -139,7 +139,7 @@ if [ -d ~/.bash ]; then
     msg act "Installing ble.sh (nightly)..." && sleep 1
 
     TMP_BLE=$(mktemp -d)
-    if curl -sL https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly.tar.xz | tar xJf - -C "$TMP_BLE" 2>&1 | tee -a "$log" > /dev/null; then
+    if curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly.tar.xz | tar xJf - -C "$TMP_BLE" 2>&1 | tee -a "$log" > /dev/null; then
         bash "$TMP_BLE/ble-nightly/ble.sh" --install ~/.local/share 2>&1 | tee -a "$log" > /dev/null
     else
         msg err "Failed to download or extract ble.sh"

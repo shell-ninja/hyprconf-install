@@ -53,8 +53,18 @@ copr_repos=(
     errornointernet/quickshell
 )
 
-# enabling 3rd party repo
-install_package https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm 2>&1 | tee -a "$log"
+# Optimize DNF mirror speed & timeout resilience against slow/dead mirrors
+if [[ -f /etc/dnf/dnf.conf ]]; then
+    grep -q "^fastestmirror=" /etc/dnf/dnf.conf || echo "fastestmirror=True" | sudo tee -a /etc/dnf/dnf.conf >/dev/null
+    grep -q "^max_parallel_downloads=" /etc/dnf/dnf.conf || echo "max_parallel_downloads=10" | sudo tee -a /etc/dnf/dnf.conf >/dev/null
+    grep -q "^timeout=" /etc/dnf/dnf.conf || echo "timeout=20" | sudo tee -a /etc/dnf/dnf.conf >/dev/null
+    grep -q "^retries=" /etc/dnf/dnf.conf || echo "retries=10" | sudo tee -a /etc/dnf/dnf.conf >/dev/null
+fi
+
+# enabling 3rd party repo (RPM Fusion Free & Nonfree)
+fedora_ver=$(rpm -E %fedora)
+install_package "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${fedora_ver}.noarch.rpm" 2>&1 | tee -a "$log"
+install_package "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${fedora_ver}.noarch.rpm" 2>&1 | tee -a "$log"
 
 
 # Enable COPR Repositories 

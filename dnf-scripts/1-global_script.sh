@@ -44,7 +44,7 @@ skip_installed() {
 install_package() {
 
     msg act "Installing $1..."
-    sudo dnf install -y "$1"
+    sudo dnf install -y --setopt=retries=10 --setopt=timeout=20 "$1"
     
     if rpm -q "$1" &> /dev/null || rpm -q --whatprovides "$1" &> /dev/null || command -v "$1" &> /dev/null; then
         msg dn "$1 was installed successfully!"

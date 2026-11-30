@@ -74,16 +74,18 @@ done
 # installing JetBrainsMono Nerd Font
 if [ ! -d ~/.local/share/fonts/JetBrainsMonoNerd ]; then
     DOWNLOAD_URL="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz"
-    # Maximum number of download attempts
-    MAX_ATTEMPTS=2
+    jb_archive="$cache_dir/JetBrainsMono.tar.xz"
+    mkdir -p "$cache_dir"
+    MAX_ATTEMPTS=3
     for ((ATTEMPT = 1; ATTEMPT <= MAX_ATTEMPTS; ATTEMPT++)); do
-        curl -OL "$DOWNLOAD_URL" && break
+        curl -fL --retry 3 --retry-delay 2 --connect-timeout 15 "$DOWNLOAD_URL" -o "$jb_archive" && break
         msg att "Download attempt $ATTEMPT failed. Retrying in 2 seconds..."
         sleep 2
     done
-    mkdir -p ~/.local/share/fonts/JetBrainsMonoNerd
-    # Extract the new files into the JetBrainsMono folder and log the output
-    tar -xJkf JetBrainsMono.tar.xz -C ~/.local/share/fonts/JetBrainsMonoNerd
+    if [[ -f "$jb_archive" && -s "$jb_archive" ]]; then
+        mkdir -p ~/.local/share/fonts/JetBrainsMonoNerd
+        tar -xJkf "$jb_archive" -C ~/.local/share/fonts/JetBrainsMonoNerd 2>/dev/null || true
+    fi
 else 
     msg skp "Skipping installing JetBrainsMonoNerd, font was already there..."
 fi
@@ -91,16 +93,18 @@ fi
 # installing Cascadia Code Nerd Font
 if [ ! -d ~/.local/share/fonts/CascadiaCode ]; then
     DOWNLOAD_URL="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/CascadiaCode.tar.xz"
-    # Maximum number of download attempts
-    MAX_ATTEMPTS=2
+    cc_archive="$cache_dir/CascadiaCode.tar.xz"
+    mkdir -p "$cache_dir"
+    MAX_ATTEMPTS=3
     for ((ATTEMPT = 1; ATTEMPT <= MAX_ATTEMPTS; ATTEMPT++)); do
-        curl -OL "$DOWNLOAD_URL" && break
+        curl -fL --retry 3 --retry-delay 2 --connect-timeout 15 "$DOWNLOAD_URL" -o "$cc_archive" && break
         msg att "Download attempt $ATTEMPT failed. Retrying in 2 seconds..."
         sleep 2
     done
-    mkdir -p ~/.local/share/fonts/CascadiaCode
-    # Extract the new files into the CascadiaCode folder and log the output
-    tar -xJkf CascadiaCode.tar.xz -C ~/.local/share/fonts/CascadiaCode
+    if [[ -f "$cc_archive" && -s "$cc_archive" ]]; then
+        mkdir -p ~/.local/share/fonts/CascadiaCode
+        tar -xJkf "$cc_archive" -C ~/.local/share/fonts/CascadiaCode 2>/dev/null || true
+    fi
 else 
     msg skp "Skipping installing Cascadia Code, font was already there..."
 fi
@@ -110,6 +114,6 @@ fi
 sudo fc-cache -fv &> /dev/null
 
 # clean up 
-rm -f JetBrainsMono.tar.xz CascadiaCode.tar.xz 2>/dev/null || true
+rm -f "$cache_dir/JetBrainsMono.tar.xz" "$cache_dir/CascadiaCode.tar.xz" JetBrainsMono.tar.xz CascadiaCode.tar.xz 2>/dev/null || true
 
 sleep 1 && clear

@@ -77,7 +77,7 @@ if [ ! -d ~/.local/share/fonts/JetBrainsMonoNerd ]; then
     # Maximum number of download attempts
     MAX_ATTEMPTS=2
     for ((ATTEMPT = 1; ATTEMPT <= MAX_ATTEMPTS; ATTEMPT++)); do
-        curl -OL "$DOWNLOAD_URL" && break
+        curl -fL --retry 3 --retry-delay 2 --connect-timeout 15 -O "$DOWNLOAD_URL" && break
         msg att "Download attempt $ATTEMPT failed. Retrying in 2 seconds..."
         sleep 2
     done
@@ -94,7 +94,7 @@ if [ ! -d ~/.local/share/fonts/CascadiaCode ]; then
     # Maximum number of download attempts
     MAX_ATTEMPTS=2
     for ((ATTEMPT = 1; ATTEMPT <= MAX_ATTEMPTS; ATTEMPT++)); do
-        curl -OL "$DOWNLOAD_URL" && break
+        curl -fL --retry 3 --retry-delay 2 --connect-timeout 15 -O "$DOWNLOAD_URL" && break
         msg att "Download attempt $ATTEMPT failed. Retrying in 2 seconds..."
         sleep 2
     done

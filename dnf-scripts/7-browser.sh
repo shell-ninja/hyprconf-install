@@ -50,7 +50,7 @@ case "$browser" in
             exit 0
         else
             msg act "Installing Brave Browser..."
-            curl -fsS https://dl.brave.com/install.sh | sh
+            curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 https://dl.brave.com/install.sh | sh
         fi
 
         if [[ -n "$(command -v brave-browser)" ]]; then
@@ -130,6 +130,25 @@ case "$browser" in
         else 
             msg err "Failed to install Zen Browser."
             echo "[ ERROR ] - Could not install Zen Browser" >> "$log"
+        fi
+        ;;
+    "Vivaldi")
+        if command -v vivaldi &> /dev/null || command -v vivaldi-stable &> /dev/null; then
+            msg skp "Vivaldi browser is already installed."
+            exit 0
+        else
+            msg act "Installing Vivaldi Browser..."
+            sudo dnf config-manager addrepo --from-repofile=https://repo.vivaldi.com/archive/vivaldi-fedora.repo 2>&1 | tee -a "$log" >/dev/null || \
+            sudo dnf config-manager --add-repo https://repo.vivaldi.com/archive/vivaldi-fedora.repo 2>&1 | tee -a "$log" >/dev/null || true
+            install_package vivaldi-stable
+        fi
+
+        if command -v vivaldi &> /dev/null || command -v vivaldi-stable &> /dev/null; then
+            msg dn "Vivaldi Browser installed successfully."
+            echo "[ DONE ] - Vivaldi was installed successfully!" >> "$log"
+        else
+            msg err "Failed to install Vivaldi Browser."
+            echo "[ ERROR ] - Could not install Vivaldi" >> "$log"
         fi
         ;;
     "Skip")

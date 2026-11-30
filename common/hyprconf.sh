@@ -60,7 +60,7 @@ else
     rm -rf "$target_dir"
     msg act "Synchronizing Hyprconf ($release_label) desktop suite..."
     mkdir -p "$parent_dir/.cache"
-    curl -sL "$url" -o "$zip_path"
+    curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 "$url" -o "$zip_path" || true
 
     if [[ -f "$zip_path" && -s "$zip_path" ]]; then
         rm -rf "$target_dir"

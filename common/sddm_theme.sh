@@ -46,7 +46,7 @@ install_prohori() {
 
     msg act "Fetching Prohori SDDM theme payload..."
     rm -rf "$target_dir" "$zip_path" "$cache_dir/prohori-main" 2>/dev/null || true
-    curl -sL "$url" -o "$zip_path"
+    curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 "$url" -o "$zip_path" || true
 
     if [[ -f "$zip_path" && -s "$zip_path" ]]; then
         unzip -q -o "$zip_path" -d "$cache_dir" 2>/dev/null || true
@@ -158,7 +158,7 @@ install_silentsddm() {
 
     msg act "Fetching SilentSDDM theme payload..."
     rm -rf "$target_dir" "$zip_path" "$cache_dir/SilentSDDM-main" 2>/dev/null || true
-    curl -sL "$url" -o "$zip_path"
+    curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 "$url" -o "$zip_path" || true
 
     if [[ -f "$zip_path" && -s "$zip_path" ]]; then
         unzip -q -o "$zip_path" -d "$cache_dir" 2>/dev/null || true

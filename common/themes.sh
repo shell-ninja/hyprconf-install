@@ -85,7 +85,7 @@ install_adw_gtk3() {
         msg act "Downloading adw-gtk3 release payload directly..."
         local adw_url="https://github.com/lassekongo83/adw-gtk3/releases/download/v6.5/adw-gtk3v6-5.tar.xz"
         local adw_tar="$cache_dir/adw-gtk3.tar.xz"
-        curl -sL "$adw_url" -o "$adw_tar"
+        curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 "$adw_url" -o "$adw_tar" || true
         if [[ -f "$adw_tar" && -s "$adw_tar" ]]; then
             sudo mkdir -p /usr/share/themes
             sudo tar -xf "$adw_tar" -C /usr/share/themes/ 2>/dev/null || true
