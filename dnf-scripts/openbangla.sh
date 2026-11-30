@@ -38,6 +38,7 @@ fcitx_pkgs=(
     fcitx5
     fcitx5-configtool
     fcitx5-qt5
+    fcitx5-qt6
     fcitx5-gtk
 )
 
@@ -53,20 +54,25 @@ if [[ ${#to_install[@]} -gt 0 ]]; then
     done
 fi
 
-# Fast-path: attempt COPR binary package first before building from source
-if rpm -q fcitx5-openbangla &>/dev/null || [[ -f /usr/lib64/fcitx5/openbangla.so || -f /usr/lib/fcitx5/openbangla.so ]]; then
-    msg skp "OpenBangla Keyboard is already installed."
+has_fcitx5_openbangla() {
+    [[ -f /usr/lib64/fcitx5/openbangla.so || -f /usr/lib/fcitx5/openbangla.so || -f /usr/share/fcitx5/addon/openbangla.conf ]]
+}
+
+# Skip if Fcitx5 OpenBangla addon is already installed
+if has_fcitx5_openbangla; then
+    msg skp "OpenBangla Keyboard (Fcitx5) is already installed."
     echo "[ DONE ] - OpenBangla Keyboard already installed." >> "$log"
     sleep 1 && clear
     exit 0
 fi
 
+# Fast-path: attempt COPR fcitx5-openbangla if available
 msg act "Checking OpenBangla Keyboard COPR availability..."
 if sudo dnf copr enable -y badshah/openbangla-keyboard 2>&1 | tee -a "$log" >/dev/null; then
     sudo dnf install -y --setopt=retries=10 --setopt=timeout=20 fcitx5-openbangla 2>&1 | tee -a "$log" || true
 fi
 
-if rpm -q fcitx5-openbangla &>/dev/null; then
+if has_fcitx5_openbangla; then
     msg dn "OpenBangla Keyboard and Fcitx5 installed via COPR!"
     echo "[ DONE ] - OpenBangla Keyboard and Fcitx5 installed successfully!" >> "$log"
     sleep 1 && clear
@@ -137,7 +143,15 @@ mkdir -p build && cd build || {
     exit 1
 }
 
-cmake .. -DCMAKE_EXPERIMENTAL_RUST=3cc9b32c-47d3-4056-8953-d74e69fc0d6c -DENABLE_IBUS=OFF -DENABLE_FCITX=ON -DCMAKE_INSTALL_PREFIX="/usr" 2>&1 | tee -a "$log" || {
+cmake_args=(
+    -DCMAKE_EXPERIMENTAL_RUST=3cc9b32c-47d3-4056-8953-d74e69fc0d6c
+    -DENABLE_IBUS=OFF
+    -DENABLE_FCITX=ON
+    -DCMAKE_INSTALL_PREFIX="/usr"
+)
+[[ -d /usr/lib64 ]] && cmake_args+=(-DCMAKE_LIBRARY_PATH="/usr/lib64")
+
+cmake .. "${cmake_args[@]}" 2>&1 | tee -a "$log" || {
     msg err "CMake configuration failed for OpenBangla Keyboard"
     echo "[ ERROR ] - CMake configuration failed" >> "$log"
     exit 1
@@ -155,11 +169,22 @@ sudo make install 2>&1 | tee -a "$log" || {
     exit 1
 }
 
+# Ensure Fedora lib64 fcitx5 plugin loader finds openbangla.so if installed into /usr/lib/fcitx5
+if [[ -d /usr/lib64/fcitx5 && -f /usr/lib/fcitx5/openbangla.so && ! -f /usr/lib64/fcitx5/openbangla.so ]]; then
+    sudo ln -sf /usr/lib/fcitx5/openbangla.so /usr/lib64/fcitx5/openbangla.so 2>/dev/null || true
+fi
+
 # Cleanup build directory
 cd "$parent_dir" || cd ~
 rm -rf "$build_dir"
 
-msg dn "OpenBangla Keyboard and Fcitx5 installed successfully!"
-echo "[ DONE ] - OpenBangla Keyboard and Fcitx5 installed successfully!" >> "$log"
+if has_fcitx5_openbangla; then
+    msg dn "OpenBangla Keyboard and Fcitx5 installed successfully!"
+    echo "[ DONE ] - OpenBangla Keyboard and Fcitx5 installed successfully!" >> "$log"
+else
+    msg err "OpenBangla Keyboard build finished, but addon files were not found!"
+    echo "[ ERROR ] - OpenBangla Fcitx5 addon missing after make install" >> "$log"
+    exit 1
+fi
 
 sleep 1 && clear

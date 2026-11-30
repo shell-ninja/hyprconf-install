@@ -562,17 +562,15 @@ class PlanConfig:
                 "desc": "Configures active keymap layout in Hyprland settings",
                 "type": "toggle",
                 "enabled": True,
-            }
-        ]
-
-        if self.is_dhaka_tz:
-            self.options.append({
+            },
+            {
                 "id": "openbangla",
                 "name": "Fcitx5 & OpenBangla Keyboard",
                 "desc": "Bangla phonetic typing engine with Fcitx5 input method",
                 "type": "toggle",
-                "enabled": True,
-            })
+                "enabled": self.is_dhaka_tz,
+            },
+        ]
 
     def save_cache_files(self):
         cache_dir = os.path.join(self.workspace_dir, ".cache")
