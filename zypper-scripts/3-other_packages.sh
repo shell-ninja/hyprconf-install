@@ -78,6 +78,7 @@ hypr_package=(
   qt6-imageformats
   qt6-multimedia
   qt6-declarative-tools
+  qt6-shadertools
   ripgrep
   libqt5-qtquickcontrols
   libqt5-qtquickcontrols2

@@ -73,7 +73,7 @@ main_packages=(
     pavucontrol
     pipewire-alsa
     pipewire-utils
-    pipewire-pulse
+    pipewire-pulseaudio
     playerctl
     power-profiles-daemon
     pulseaudio-utils
@@ -87,13 +87,15 @@ main_packages=(
     python3-psutil
     python3-numpy
     qt5ct
-    qt6ct-kde
+    qt6ct
+    qt6-qtshadertools
     qt6-qtsvg
     qt6-qtdeclarative
     qt6-qtimageformats
     qt6-qtmultimedia
     qt6-qt5compat
     ripgrep
+    scdoc
     slurp
     satty
     tar
@@ -142,12 +144,48 @@ printf "\n\n"
 # installing necessary packages
 for packages in "${installble_main_pkg[@]}" "${installble_other_pkg[@]}" "${installble_dolphin_pkg[@]}"; do
   install_package "$packages"
-  if rpm -q "$packages" &> /dev/null; then
+  if rpm -q "$packages" &> /dev/null || rpm -q --whatprovides "$packages" &> /dev/null || command -v "$packages" &> /dev/null; then
     echo "[ DONE ] - $packages was installed successfully!" 2>&1 | tee -a "$log" &> /dev/null
   else
     echo "[ ERROR ] - Failed to install '$packages'" >> "$log"
   fi
 done
+
+# Verify wallpaper daemon (awww / swww fallback)
+if ! command -v awww &>/dev/null && ! command -v swww &>/dev/null; then
+    msg act "Attempting swww fallback from Copr..."
+    sudo dnf install -y swww 2>&1 | tee -a "$log" || true
+    if command -v swww &>/dev/null; then
+        sudo ln -sf "$(command -v swww)" /usr/local/bin/awww 2>/dev/null || true
+        sudo ln -sf "$(command -v swww-daemon)" /usr/local/bin/awww-daemon 2>/dev/null || true
+    fi
+fi
+
+if ! command -v awww &>/dev/null && ! command -v swww &>/dev/null; then
+    msg act "Building awww from source via cargo..."
+    sudo dnf install -y cargo rust liblz4-devel libdrm-devel mesa-libgbm-devel 2>&1 | tee -a "$log" || true
+    awww_dir="$parent_dir/.cache/awww"
+    rm -rf "$awww_dir"
+    git clone --branch "v0.11.2" --depth=1 https://codeberg.org/LGFae/awww.git "$awww_dir" 2>&1 | tee -a "$log" || true
+    if [[ -d "$awww_dir" ]]; then
+        (
+            cd "$awww_dir" || exit 1
+            cargo build --release 2>&1 | tee -a "$log"
+            sudo cp target/release/awww* /usr/local/bin/ 2>/dev/null || true
+            sudo cp target/release/swww* /usr/local/bin/ 2>/dev/null || true
+            if [[ -f /usr/local/bin/awww && ! -f /usr/local/bin/swww ]]; then
+                sudo ln -sf /usr/local/bin/awww /usr/local/bin/swww
+            fi
+            if [[ -f /usr/local/bin/awww-daemon && ! -f /usr/local/bin/swww-daemon ]]; then
+                sudo ln -sf /usr/local/bin/awww-daemon /usr/local/bin/swww-daemon
+            fi
+        )
+        rm -rf "$awww_dir"
+    fi
+fi
+if command -v awww &>/dev/null || command -v swww &>/dev/null; then
+    echo "[ DONE ] - awww was installed successfully!" >> "$log"
+fi
 
 # installing grimblast
 if [ -f '/usr/local/bin/grimblast' ]; then

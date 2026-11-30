@@ -95,6 +95,7 @@ main_packages=(
     qml6-module-qtquick-layouts
     qml6-module-qt5compat
     qt6-declarative-dev
+    qt6-shader-baker
     ripgrep
     slurp
     tar

@@ -32,19 +32,21 @@ if [[ -d "$HOME/.hyprconf" || -d "$HOME/.config/hypr" ]]; then
     [[ -d "$HOME/.config/hypr" ]] && cp -rf "$HOME/.config/hypr" "$backup_path/" 2>/dev/null || true
 fi
 
-# 2. Acquire Hyprconf dotfiles payload (dynamically discovers latest release)
+# 2. Acquire Hyprconf dotfiles payload (dynamically discovers latest release or qs-v1.0.3)
 target_dir="$parent_dir/.cache/hyprconf"
 zip_path="$target_dir.zip"
 
 # Dynamically resolve latest release tag via GitHub redirect (avoids API rate limits)
 latest_tag=$(curl -sIL -o /dev/null -w '%{url_effective}' "https://github.com/shell-ninja/hyprconf/releases/latest" 2>/dev/null | grep -o 'tag/.*' | cut -d/ -f2)
 
-if [[ -n "$latest_tag" && "$latest_tag" != "latest" ]]; then
-    url="https://github.com/shell-ninja/hyprconf/archive/refs/tags/${latest_tag}.zip"
-    release_label="$latest_tag"
+target_ref="qs-v1.0.3"
+if [[ -n "$latest_tag" && "$latest_tag" != "latest" && "$latest_tag" != "v1.0.0" && "$latest_tag" != "v1.0.1" && "$latest_tag" != "v1.0.2" ]]; then
+    target_ref="$latest_tag"
+    url="https://github.com/shell-ninja/hyprconf/archive/refs/tags/${target_ref}.zip"
+    release_label="$target_ref"
 else
-    url="https://github.com/shell-ninja/hyprconf/archive/refs/heads/main.zip"
-    release_label="latest"
+    url="https://github.com/shell-ninja/hyprconf/archive/refs/heads/${target_ref}.zip"
+    release_label="v1.0.3 ($target_ref)"
 fi
 
 if [[ -f "$target_dir/setup.sh" ]]; then
@@ -69,12 +71,9 @@ else
 
     if [[ ! -f "$target_dir/setup.sh" ]]; then
         rm -rf "$target_dir"
-        if [[ -n "$latest_tag" && "$latest_tag" != "latest" ]]; then
-            git clone --depth=1 -b "$latest_tag" https://github.com/shell-ninja/hyprconf.git "$target_dir" 2>&1 | tee -a "$log" >/dev/null || \
-            git clone --depth=1 -b main https://github.com/shell-ninja/hyprconf.git "$target_dir" 2>&1 | tee -a "$log" >/dev/null || true
-        else
-            git clone --depth=1 -b main https://github.com/shell-ninja/hyprconf.git "$target_dir" 2>&1 | tee -a "$log" >/dev/null || true
-        fi
+        git clone --depth=1 -b "$target_ref" https://github.com/shell-ninja/hyprconf.git "$target_dir" 2>&1 | tee -a "$log" >/dev/null || \
+        git clone --depth=1 -b qs-v1.0.3 https://github.com/shell-ninja/hyprconf.git "$target_dir" 2>&1 | tee -a "$log" >/dev/null || \
+        git clone --depth=1 -b main https://github.com/shell-ninja/hyprconf.git "$target_dir" 2>&1 | tee -a "$log" >/dev/null || true
     fi
 fi
 

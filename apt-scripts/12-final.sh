@@ -76,6 +76,8 @@ checkup=(
     python3-pil
     python3-pyquery
     python3-dbus
+    python3-psutil
+    python3-numpy
     qt5ct
     qt6ct
     libqt6svg6
@@ -85,6 +87,7 @@ checkup=(
     qml6-module-qtquick-layouts
     qml6-module-qt5compat
     qt6-declarative-dev
+    qt6-shader-baker
     ripgrep
     satty
     slurp
@@ -97,6 +100,8 @@ checkup=(
     cava
     cliphist
     gnome-disk-utility
+    libnotify-bin
+    parallel
     mpv
     mpv-mpris
     nwg-look

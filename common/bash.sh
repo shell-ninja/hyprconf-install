@@ -86,6 +86,10 @@ printf "\n\n"
 
 for _pkgs in "${installble_pkg[@]}"; do
     install_package "$_pkgs"
+    if [[ "$_pkgs" == "starship" ]] && ! command -v starship &>/dev/null; then
+        msg act "Installing starship via official installer..."
+        curl -sS https://starship.rs/install.sh | sh -s -- -y 2>&1 | tee -a "$log" || true
+    fi
     if command -v "$_pkgs" &>/dev/null || [[ "$_pkgs" == "bash-completion" && ( -f /usr/share/bash-completion/bash_completion || -f /etc/bash_completion || -d /usr/share/bash-completion ) ]]; then
         echo "[ DONE ] - $_pkgs was installed successfully" >> "$log"
     else

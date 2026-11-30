@@ -922,7 +922,7 @@ def sudo_keepalive(stop_event):
 def resolve_latest_hyprconf_tag():
     """
     Dynamically discovers the latest release tag from GitHub without hitting API rate limits.
-    Falls back to 'main' if releases are unreachable.
+    Falls back to 'qs-v1.0.3' branch for v1.0.3 if releases are unreachable or older than v1.0.3.
     """
     # 1. Resolve via redirect on https://github.com/shell-ninja/hyprconf/releases/latest
     try:
@@ -934,7 +934,7 @@ def resolve_latest_hyprconf_tag():
             final_url = resp.geturl()
             if "/tag/" in final_url:
                 tag = final_url.split("/tag/")[-1].strip("/")
-                if tag:
+                if tag and tag not in ("v1.0.0", "v1.0.1", "v1.0.2", "main", "latest"):
                     return tag
     except Exception:
         pass
@@ -950,12 +950,12 @@ def resolve_latest_hyprconf_tag():
         )
         if res.returncode == 0 and "/tag/" in res.stdout:
             tag = res.stdout.strip().split("/tag/")[-1].strip("/")
-            if tag:
+            if tag and tag not in ("v1.0.0", "v1.0.1", "v1.0.2", "main", "latest"):
                 return tag
     except Exception:
         pass
 
-    return "main"
+    return "qs-v1.0.3"
 
 def prefetch_hyprconf_payload(workspace_dir, log_file=None):
     """
@@ -971,10 +971,12 @@ def prefetch_hyprconf_payload(workspace_dir, log_file=None):
         return True
 
     tag = resolve_latest_hyprconf_tag()
-    if tag and tag != "main":
+    if tag and tag.startswith("v") and tag not in ("v1.0.0", "v1.0.1", "v1.0.2"):
         url = f"https://github.com/shell-ninja/hyprconf/archive/refs/tags/{tag}.zip"
+    elif tag and tag.startswith("qs-"):
+        url = f"https://github.com/shell-ninja/hyprconf/archive/refs/heads/{tag}.zip"
     else:
-        url = "https://github.com/shell-ninja/hyprconf/archive/refs/heads/main.zip"
+        url = "https://github.com/shell-ninja/hyprconf/archive/refs/heads/qs-v1.0.3.zip"
 
     try:
         res = subprocess.run(
@@ -1010,16 +1012,16 @@ def prefetch_hyprconf_payload(workspace_dir, log_file=None):
     if not os.path.exists(os.path.join(target_dir, "setup.sh")):
         try:
             shutil.rmtree(target_dir, ignore_errors=True)
-            clone_target = tag if tag else "main"
+            clone_target = tag if tag else "qs-v1.0.3"
             clone_res = subprocess.run(
                 ["git", "clone", "--depth=1", "-b", clone_target, "https://github.com/shell-ninja/hyprconf.git", target_dir],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=180
             )
-            if clone_res.returncode != 0 and clone_target != "main":
+            if clone_res.returncode != 0 and clone_target != "qs-v1.0.3":
                 subprocess.run(
-                    ["git", "clone", "--depth=1", "-b", "main", "https://github.com/shell-ninja/hyprconf.git", target_dir],
+                    ["git", "clone", "--depth=1", "-b", "qs-v1.0.3", "https://github.com/shell-ninja/hyprconf.git", target_dir],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=180

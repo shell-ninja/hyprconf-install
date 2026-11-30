@@ -64,6 +64,8 @@ checkup=(
     python3-requests
     python3-Pillow
     python3-dbus-python
+    python3-psutil
+    python3-numpy
     qt5ct
     qt6ct
     qt6-declarative
@@ -71,6 +73,7 @@ checkup=(
     qt6-imageformats
     qt6-multimedia
     qt6-declarative-tools
+    qt6-shadertools
     ripgrep
     satty
     slurp
@@ -84,6 +87,8 @@ checkup=(
     yazi
     btop
     cava
+    libnotify-tools
+    parallel
     mpv
     mpv-mpris
     nwg-look

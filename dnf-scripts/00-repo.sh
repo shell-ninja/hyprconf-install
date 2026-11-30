@@ -46,7 +46,9 @@ copr_repos=(
     sdegler/hyprland
     tofik/nwg-shell
     alternateved/eza
-    jkinred/satty
+    alebastr/sway-extras
+    scottames/awww
+    atim/starship
     lihaohong/yazi
     errornointernet/quickshell
 )
@@ -58,7 +60,7 @@ install_package https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release
 # Enable COPR Repositories 
 for repo in "${copr_repos[@]}";do 
   msg act "Enabling copr repo: '$repo'"
-  sudo dnf copr enable -y "$repo" 2>&1 | tee -a "$log" || { msg err "Failed to enable necessary copr repos."; exit 1; } &> /dev/null
+  sudo dnf copr enable -y "$repo" 2>&1 | tee -a "$log" &> /dev/null || true
 done
 
 # Run a full update

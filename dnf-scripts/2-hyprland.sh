@@ -66,7 +66,14 @@ printf "\n\n"
 for hypr_pkgs in "${to_install[@]}"; do
     install_package "$hypr_pkgs"
 
-    if rpm -q "$hypr_pkgs" &> /dev/null; then
+    if [[ "$hypr_pkgs" == "pyprland" ]] && ! command -v pypr &> /dev/null && ! rpm -q pyprland &> /dev/null; then
+        msg act "Installing pyprland via pip fallback..."
+        pip install --break-system-packages --user pyprland 2>&1 | tee -a "$log" || \
+        sudo pip install --break-system-packages pyprland 2>&1 | tee -a "$log" || \
+        pipx install pyprland 2>&1 | tee -a "$log" || true
+    fi
+
+    if rpm -q "$hypr_pkgs" &> /dev/null || ( [[ "$hypr_pkgs" == "pyprland" ]] && command -v pypr &> /dev/null ); then
         echo "[ DONE ] - '$hypr_pkgs' was installed successfully" >> "$log"
     else
         echo "[ ERROR ] - Failed to install '$hypr_pkgs'" >> "$log"
