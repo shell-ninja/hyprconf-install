@@ -65,7 +65,7 @@ show_distro_message() {
             quip="Fedora atomic vibes! Don't worry, we won't break your ostree (hopefully)."
             ;;
         opensuse-tumbleweed)
-            quip="openSUSE Tumbleweed! Rolling hard with Btrfs snapshots because you have trust issues."
+            quip="Tumbleweed! zypper is gonna take too long. Have some patience."
             ;;
         opensuse*)
             quip="openSUSE! Release the green chameleon — YaST is silently judging us."
