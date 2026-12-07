@@ -20,6 +20,7 @@ import threading
 import re
 import atexit
 import urllib.request
+import zipfile
 from datetime import datetime
 
 # ----------------- ANSI Color Palette (Modern Obsidian / Slate & Iris)
@@ -1064,12 +1065,23 @@ def prefetch_hyprconf_payload(workspace_dir, log_file=None, state=None):
                 state["stage"] = "extracting"
             shutil.rmtree(tmp_dir, ignore_errors=True)
             os.makedirs(tmp_dir, exist_ok=True)
-            subprocess.run(
-                ["unzip", "-q", "-o", zip_part, "-d", tmp_dir],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
+            if shutil.which("unzip"):
+                subprocess.run(
+                    ["unzip", "-q", "-o", zip_part, "-d", tmp_dir],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL
+                )
+            else:
+                with zipfile.ZipFile(zip_part, "r") as zf:
+                    for info in zf.infolist():
+                        extracted = zf.extract(info, tmp_dir)
+                        mode = info.external_attr >> 16
+                        if mode and os.path.exists(extracted) and not os.path.islink(extracted):
+                            try:
+                                os.chmod(extracted, mode & 0o777)
+                            except Exception:
+                                pass
             subdirs = [d for d in os.listdir(tmp_dir) if os.path.isdir(os.path.join(tmp_dir, d))]
             if len(subdirs) == 1 and subdirs[0].startswith("hyprconf"):
                 sub_p = os.path.join(tmp_dir, subdirs[0])

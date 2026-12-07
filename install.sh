@@ -34,8 +34,81 @@ else
     exit 1
 fi
 
+show_distro_message() {
+    local id_lower="${ID,,}"
+    local like_lower="${ID_LIKE,,}"
+    local quip=""
+
+    case "$id_lower" in
+        arch|archarm)
+            quip="Oh! so you use Arch BTW..."
+            ;;
+        cachyos)
+            quip="CachyOS detected! Arch BTW, just compiled with extra espresso."
+            ;;
+        endeavouros)
+            quip="EndeavourOS! Basically Arch BTW, except you survived the installer."
+            ;;
+        garuda)
+            quip="Garuda Linux! Maximum neon — Arch BTW with extra RGB."
+            ;;
+        manjaro)
+            quip="Manjaro! Holding back Arch packages for two weeks to build suspense..."
+            ;;
+        fedora)
+            quip="Fedora! Living 6 months in the future while pretending it's totally stable."
+            ;;
+        nobara)
+            quip="Nobara! Because regular Fedora wasn't spicy enough for gaming."
+            ;;
+        bazzite|ultramarine)
+            quip="Fedora atomic vibes! Don't worry, we won't break your ostree (hopefully)."
+            ;;
+        opensuse-tumbleweed)
+            quip="openSUSE Tumbleweed! Rolling hard with Btrfs snapshots because you have trust issues."
+            ;;
+        opensuse*)
+            quip="openSUSE! Release the green chameleon — YaST is silently judging us."
+            ;;
+        ubuntu)
+            quip="Ubuntu! Relax — we promise not to install any Snaps today."
+            ;;
+        debian)
+            quip="Debian! Your packages were carved in stone tablets, let's modernize this desktop."
+            ;;
+        linuxmint)
+            quip="Linux Mint! Leaving Cinnamon's cozy blanket for tiling Wayland chaos..."
+            ;;
+        pop)
+            quip="Pop!_OS! Sneaking away from COSMIC for a little Hyprland field trip, huh?"
+            ;;
+        kali)
+            quip="Kali Linux?! Wait... are you installing a rice or hacking your own WM?"
+            ;;
+        zorin)
+            quip="Zorin OS! Bold move jumping from smooth newbie mode straight to Hyprland."
+            ;;
+        *)
+            if [[ "$like_lower" == *"arch"* ]]; then
+                quip="Oh! so you use Arch BTW... (close enough to flex anyway)."
+            elif [[ "$like_lower" == *"fedora"* || "$like_lower" == *"rhel"* ]]; then
+                quip="Red Hat family detected! Enterprise taste meets Wayland chaos."
+            elif [[ "$like_lower" == *"suse"* ]]; then
+                quip="Gecko power detected! Rolling cleanly into Hyprland..."
+            elif [[ "$like_lower" == *"debian"* || "$like_lower" == *"ubuntu"* ]]; then
+                quip="Debian/Ubuntu crew! Turning apt-get into pure Wayland eye-candy..."
+            else
+                quip="Exotic Linux distro detected! Respect — let's rice it anyway."
+            fi
+            ;;
+    esac
+
+    printf "  ${lavender}✦${end} ${yellow}${bold}%s${end}\n\n" "$quip"
+}
+
 if [[ -f /etc/os-release ]]; then
     . /etc/os-release
+    show_distro_message
     msg act "Preparing repositories for ${cyan}${NAME:-Linux}${end}..." && sleep 1
 else
     msg act "Preparing repositories..." && sleep 1
@@ -75,63 +148,53 @@ check_pkgman
 
 printf "  ${cyan}✦${end} ${bold}Initializing prerequisites...${end}\n\n"
 
+# Only keep lightweight tools required before the TUI / package installers run
+# (git, unzip, wget, base-devel, etc. are installed later in the pipeline if needed)
+if [[ "$pkgman" == "apt" ]]; then
+    packages=(curl python3)
+else
+    packages=(curl gum python3)
+fi
 
-packages=(
-    curl
-    git
-    gum
-    python3
-    unzip
-)
+has_pkg() {
+    local pkg="$1"
+    case "$pkgman" in
+        pacman) pacman -Q "$pkg" &> /dev/null ;;
+        zypper) command -v "$pkg" &> /dev/null || rpm -q "$pkg" &> /dev/null ;;
+        dnf)    command -v "$pkg" &> /dev/null || rpm -q "$pkg" &> /dev/null ;;
+        apt)    command -v "$pkg" &> /dev/null || dpkg -s "$pkg" &> /dev/null ;;
+    esac
+}
 
+apt_updated=false
 for pkg in "${packages[@]}"; do
-    if command -v pacman &> /dev/null; then
-        if sudo pacman -Q "$pkg" base-devel &> /dev/null; then
-            printf "  ${muted}· [SKIP] $pkg is already installed${end}\n"
-        else
-            printf "  ${purple}→${end} Installing $pkg...\n"
-            sudo pacman -S --needed --noconfirm "$pkg" base-devel &> /dev/null
-            if sudo pacman -Q "$pkg" base-devel &> /dev/null; then
-                printf "  ${green}✓${end} Successfully installed ${green}$pkg${end}\n"
-            fi
-        fi
-    elif command -v zypper &> /dev/null; then
-        if sudo zypper se -i "$pkg" &>/dev/null; then
-            printf "  ${muted}· [SKIP] $pkg is already installed${end}\n"
-        else
-            printf "  ${purple}→${end} Installing $pkg...\n"
-            sudo zypper in -y "$pkg" &> /dev/null
-            if sudo zypper se -i "$pkg" &> /dev/null; then
-                printf "  ${green}✓${end} Successfully installed ${green}$pkg${end}\n"
-            fi
-        fi
-    elif command -v dnf &> /dev/null; then
-        if rpm -q "$pkg" &> /dev/null; then
-            printf "  ${muted}· [SKIP] $pkg is already installed${end}\n"
-        else
-            printf "  ${purple}→${end} Installing $pkg...\n"
-            sudo dnf install -y "$pkg" &> /dev/null
-            if rpm -q "$pkg" &> /dev/null; then
-                printf "  ${green}✓${end} Successfully installed ${green}$pkg${end}\n"
-            fi
+    if has_pkg "$pkg"; then
+        printf "  ${muted}· [SKIP] %s is already installed${end}\n" "$pkg"
+    else
+        printf "  ${purple}→${end} Installing %s...\n" "$pkg"
+        case "$pkgman" in
+            pacman)
+                sudo pacman -S --needed --noconfirm "$pkg" &> /dev/null
+                ;;
+            zypper)
+                sudo zypper in -y "$pkg" &> /dev/null
+                ;;
+            dnf)
+                sudo dnf install -y "$pkg" &> /dev/null
+                ;;
+            apt)
+                if [[ "$apt_updated" != "true" ]]; then
+                    sudo apt-get update -y &> /dev/null || true
+                    apt_updated=true
+                fi
+                sudo apt-get install -y "$pkg" &> /dev/null
+                ;;
+        esac
+        if has_pkg "$pkg"; then
+            printf "  ${green}✓${end} Successfully installed ${green}%s${end}\n" "$pkg"
         fi
     fi
 done
-
-# Debian/Ubuntu
-if command -v apt-get &> /dev/null; then
-    for pkg in git python3 unzip wget curl; do
-        if dpkg -s "$pkg" &> /dev/null; then
-            printf "  ${muted}· [SKIP] $pkg is already installed${end}\n"
-        else
-            printf "  ${purple}→${end} Installing $pkg...\n"
-            sudo apt-get install -y "$pkg" &> /dev/null
-            if dpkg -s "$pkg" &> /dev/null; then
-                printf "  ${green}✓${end} Successfully installed ${green}$pkg${end}\n"
-            fi
-        fi
-    done
-fi
 
 sleep 1
 
@@ -145,12 +208,24 @@ if [[ "$pkgman" == "pacman" ]]; then
         sleep 0.5
     else
         msg ask "Which AUR helper would you like to install?"
-        choice=$(gum choose \
-            --cursor.foreground "#bd93f9" \
-            --item.foreground "#c0caf5" \
-            --selected.foreground "#a6e3a1" \
-            "yay-git" "yay" "paru-git" "paru" "Skip"
-        )
+        if command -v gum &> /dev/null; then
+            choice=$(gum choose \
+                --cursor.foreground "#bd93f9" \
+                --item.foreground "#c0caf5" \
+                --selected.foreground "#a6e3a1" \
+                "yay-git" "yay" "paru-git" "paru" "Skip"
+            )
+        else
+            printf "    1) yay-git\n    2) yay\n    3) paru-git\n    4) paru\n    5) Skip\n"
+            read -r -p "  Enter choice [1-5]: " aur_idx
+            case "$aur_idx" in
+                2) choice="yay" ;;
+                3) choice="paru-git" ;;
+                4) choice="paru" ;;
+                5) choice="Skip" ;;
+                *) choice="yay-git" ;;
+            esac
+        fi
         echo "${choice:-yay-git}" > "$aur_cache"
         sleep 0.5
         if ! run_script "$scripts_dir/00-repo.sh"; then

@@ -50,22 +50,19 @@ else
 fi
 
 # ----------------- Download & Launch Installer
-
-selected_branch="main"
-
-printf "\n  ${cyan}→${end} Downloading latest Hyprconf (Quickshell) installer payload...\n"
-curl -L "https://github.com/shell-ninja/hyprconf-install/archive/refs/heads/${selected_branch}.zip" -o hyprconf-install.zip
+printf "\n  ${cyan}→${end} Downloading latest Hyprconf installer payload...\n"
+curl -L "https://github.com/shell-ninja/hyprconf-install/archive/refs/heads/main.zip" -o hyprconf-install.zip
 
 if [[ -f "$HOME/hyprconf-install.zip" ]]; then
     rm -rf "$HOME/hyprconf-install" 2>/dev/null || true
     mkdir -p hyprconf-install
-    unzip -q -o hyprconf-install.zip "hyprconf-install-${selected_branch}/*" -d hyprconf-install 2>/dev/null || unzip -q -o hyprconf-install.zip -d hyprconf-install
+    unzip -q -o hyprconf-install.zip "hyprconf-install-main/*" -d hyprconf-install 2>/dev/null || unzip -q -o hyprconf-install.zip -d hyprconf-install
     cd hyprconf-install || exit 1
-    if [[ -d "hyprconf-install-${selected_branch}" ]]; then
+    if [[ -d "hyprconf-install-main" ]]; then
         shopt -s dotglob nullglob
-        mv "hyprconf-install-${selected_branch}"/* . 2>/dev/null || true
+        mv "hyprconf-install-main"/* . 2>/dev/null || true
         shopt -u dotglob nullglob
-        rmdir "hyprconf-install-${selected_branch}" 2>/dev/null || true
+        rmdir "hyprconf-install-main" 2>/dev/null || true
     fi
     rm -f "$HOME/hyprconf-install.zip"
 fi
