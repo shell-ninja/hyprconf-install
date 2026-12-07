@@ -8,7 +8,6 @@
 <p align="center">
   <a href="https://github.com/shell-ninja/hyprconf-install/stargazers"><img src="https://img.shields.io/github/stars/shell-ninja/hyprconf-install?style=for-the-badge&color=cba6f7&logo=star" alt="Stars"></a>
   <a href="https://github.com/shell-ninja/hyprconf-install/network/members"><img src="https://img.shields.io/github/forks/shell-ninja/hyprconf-install?style=for-the-badge&color=89b4fa&logo=git" alt="Forks"></a>
-  <a href="https://github.com/shell-ninja/hyprconf-install/blob/main/LICENSE"><img src="https://img.shields.io/github/license/shell-ninja/hyprconf-install?style=for-the-badge&color=a6e3a1" alt="License"></a>
 </p>
 
 <div align="center">
@@ -16,9 +15,9 @@
 <a href="#overview"><kbd> Overview </kbd></a>&ensp;&ensp;
 <a href="#features"><kbd> Features </kbd></a>&ensp;&ensp;
 <a href="#screenshots"><kbd> Preview </kbd></a>&ensp;&ensp;
+<a href="#installation"><kbd> Installation </kbd></a>&ensp;&ensp;
 <a href="#how-it-works"><kbd> Installer Tour </kbd></a>&ensp;&ensp;
 <a href="#supported-distributions"><kbd> Distributions </kbd></a>&ensp;&ensp;
-<a href="#installation"><kbd> Installation </kbd></a>&ensp;&ensp;
 <a href="#contributing"><kbd> Contributing </kbd></a>
 
 </div>
@@ -104,6 +103,35 @@ The installer deploys and configures a complete, hardware-accelerated **Quickshe
 
 <br>
 
+<a id="installation"></a>
+
+## Installation
+
+### One-Line Direct Installation (Recommended)
+
+Run the remote bootstrap runner directly in your terminal without manually cloning the repository:
+
+> [!NOTE]
+> Make sure `curl` is installed on your system before executing the command.
+> If you use the `Fish` shell, simply switch to `Bash` first. Otherwise the command won't run.
+
+```bash
+bash <(curl -s https://raw.githubusercontent.com/shell-ninja/hyprconf-install/main/direct_run.sh)
+```
+
+### Installer Controls
+
+| Key | Action |
+|:---:|:---|
+| <kbd>↑</kbd> / <kbd>k</kbd> | Navigate to previous item |
+| <kbd>↓</kbd> / <kbd>j</kbd> | Navigate to next item |
+| <kbd>Space</kbd> / <kbd>Tab</kbd> | Toggle feature ON / OFF or cycle choices |
+| <kbd>←</kbd> / <kbd>→</kbd> | Cycle carousel choices (SDDM theme, audio, shells, browsers) |
+| <kbd>Enter</kbd> | Confirm configuration profile and begin installation |
+| <kbd>q</kbd> / <kbd>Esc</kbd> | Cancel / Exit installer safely |
+
+<br>
+
 <a id="how-it-works"></a>
 
 ## How the Installer Works
@@ -160,52 +188,6 @@ Upon finishing installation, the TUI provides a complete environment summary alo
 | **Fedora** / Nobara | `dnf` + Copr | Tier 1 | Full support with COPR repository setup |
 | **openSUSE** (Tumbleweed) | `zypper` + OPI | Supported | Package routines updated |
 | **Debian** (Testing/Sid) / **Ubuntu** | `apt` | Supported | PPA and pre-compiled binary fallbacks |
-
-<br>
-
-<a id="installation"></a>
-
-## Installation
-
-### 1. One-Line Direct Installation (Recommended)
-
-Run the remote bootstrap runner directly in your terminal without manually cloning the repository:
-
-```bash
-bash <(curl -s https://raw.githubusercontent.com/shell-ninja/hyprconf-install/main/direct_run.sh)
-```
-
-> [!NOTE]
-> Make sure `curl` and `git` are installed on your system before executing the one-line command.
-
-### 2. Manual Installation
-
-Clone the repository locally, set execution permissions, and start the installer:
-
-```bash
-# Clone the installer repository
-git clone --depth=1 https://github.com/shell-ninja/hyprconf-install.git
-
-# Navigate into the project directory
-cd hyprconf-install
-
-# Make the bootstrap script executable
-chmod +x install.sh
-
-# Launch the interactive installer
-./install.sh
-```
-
-### Installer Controls
-
-| Key | Action |
-|:---:|:---|
-| <kbd>↑</kbd> / <kbd>k</kbd> | Navigate to previous item |
-| <kbd>↓</kbd> / <kbd>j</kbd> | Navigate to next item |
-| <kbd>Space</kbd> / <kbd>Tab</kbd> | Toggle feature ON / OFF or cycle choices |
-| <kbd>←</kbd> / <kbd>→</kbd> | Cycle carousel choices (SDDM theme, audio, shells, browsers) |
-| <kbd>Enter</kbd> | Confirm configuration profile and begin installation |
-| <kbd>q</kbd> / <kbd>Esc</kbd> | Cancel / Exit installer safely |
 
 <br>
 
@@ -266,4 +248,5 @@ Contributions, bug reports, and improvements are always welcome!
 
 ## Acknowledgements
 
+- TUI installer design inspired by **Ryoku Shell**'s installer script.
 - Maintained by [Shell Ninja](https://github.com/shell-ninja).
